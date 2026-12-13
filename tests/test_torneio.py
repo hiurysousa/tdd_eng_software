@@ -163,3 +163,50 @@ class TestTorneioIdadeEIgualdade:
         t1 = Torneio(id="T1", nome="Aberto", data_inicio=date(2026, 6, 10), data_fim=date(2026, 6, 12))
         t2 = Torneio(id="T2", nome="Aberto", data_inicio=date(2026, 6, 10), data_fim=date(2026, 6, 12))
         assert t1 != t2
+
+
+class TestTorneioCoberturaAdicional:
+    """Testes adicionais levantados na revisão de cobertura de Torneio."""
+
+    def test_rejeita_data_fim_do_tipo_datetime(self) -> None:
+        """R-G01, R-G03, R-T03: data_fim como datetime levanta ValueError."""
+        with pytest.raises(ValueError):
+            Torneio(
+                id="T1",
+                nome="Aberto 2026",
+                data_inicio=date(2026, 6, 10),
+                data_fim=datetime(2026, 6, 12, 18, 0),
+            )
+
+    def test_esta_inscrito_retorna_false_para_jogador_nao_inscrito(self) -> None:
+        """R-T06: esta_inscrito retorna False quando o jogador não foi inscrito no torneio."""
+        torneio = Torneio(
+            id="T1",
+            nome="Aberto 2026",
+            data_inicio=date(2026, 6, 10),
+            data_fim=date(2026, 6, 12),
+        )
+        jogador = Jogador(id="J1", nome="Ana Silva", data_nascimento=date(2000, 5, 15))
+        assert torneio.esta_inscrito(jogador) is False
+
+    def test_calcular_idade_jogador_rejeita_referencia_anterior_ao_nascimento(self) -> None:
+        """R-T05, R-J05: calcular_idade_jogador levanta ValueError se data_referencia < nascimento."""
+        torneio = Torneio(
+            id="T1",
+            nome="Aberto 2020",
+            data_inicio=date(2020, 6, 10),
+            data_fim=date(2020, 6, 12),
+        )
+        jogador = Jogador(id="J1", nome="Ana Silva", data_nascimento=date(2021, 1, 1))
+        with pytest.raises(ValueError):
+            torneio.calcular_idade_jogador(jogador)
+
+    def test_torneio_nao_e_igual_a_outro_tipo(self) -> None:
+        """R-T07: comparação de Torneio com objeto de outro tipo retorna False."""
+        torneio = Torneio(
+            id="T1",
+            nome="Aberto 2026",
+            data_inicio=date(2026, 6, 10),
+            data_fim=date(2026, 6, 12),
+        )
+        assert (torneio == "T1") is False

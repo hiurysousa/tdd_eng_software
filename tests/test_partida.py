@@ -244,3 +244,127 @@ class TestPartidaValidacoes:
         assert p1 is not p2
         assert p1 == p2
         assert hash(p1) == hash(p2)
+
+
+class TestPartidaCoberturaAdicional:
+    """Testes adicionais levantados na revisão de cobertura de Partida."""
+
+    def test_remove_espacos_nas_extremidades_do_id(self) -> None:
+        """R-G02, R-P01: id da partida tem espaços externos removidos."""
+        torneio, j1, j2 = _criar_cenario_com_dois_inscritos()
+        partida = Partida(
+            id="  P1  ",
+            torneio=torneio,
+            brancas=j1,
+            pretas=j2,
+            resultado=ResultadoPartida.EMPATE,
+        )
+        assert partida.id == "P1"
+
+    def test_rejeita_torneio_de_tipo_invalido(self) -> None:
+        """R-G01, R-P02: torneio que não é Torneio levanta ValueError."""
+        _, j1, j2 = _criar_cenario_com_dois_inscritos()
+        with pytest.raises(ValueError):
+            Partida(
+                id="P1",
+                torneio="T1",  # type: ignore[arg-type]
+                brancas=j1,
+                pretas=j2,
+                resultado=ResultadoPartida.EMPATE,
+            )
+
+    def test_rejeita_brancas_de_tipo_invalido(self) -> None:
+        """R-G01, R-P02: brancas que não é Jogador levanta ValueError."""
+        torneio, _, j2 = _criar_cenario_com_dois_inscritos()
+        with pytest.raises(ValueError):
+            Partida(
+                id="P1",
+                torneio=torneio,
+                brancas="J1",  # type: ignore[arg-type]
+                pretas=j2,
+                resultado=ResultadoPartida.EMPATE,
+            )
+
+    def test_rejeita_pretas_de_tipo_invalido(self) -> None:
+        """R-G01, R-P02: pretas que não é Jogador levanta ValueError."""
+        torneio, j1, _ = _criar_cenario_com_dois_inscritos()
+        with pytest.raises(ValueError):
+            Partida(
+                id="P1",
+                torneio=torneio,
+                brancas=j1,
+                pretas="J2",  # type: ignore[arg-type]
+                resultado=ResultadoPartida.EMPATE,
+            )
+
+    @pytest.mark.parametrize("movimentos_invalidos", [b"e4", 123])
+    def test_rejeita_movimentos_como_bytes_ou_nao_sequencia(
+        self,
+        movimentos_invalidos: object,
+    ) -> None:
+        """R-G01, R-P06: bytes ou não-sequência em movimentos levanta ValueError."""
+        torneio, j1, j2 = _criar_cenario_com_dois_inscritos()
+        with pytest.raises(ValueError):
+            Partida(
+                id="P1",
+                torneio=torneio,
+                brancas=j1,
+                pretas=j2,
+                resultado=ResultadoPartida.EMPATE,
+                movimentos=movimentos_invalidos,  # type: ignore[arg-type]
+            )
+
+    @pytest.mark.parametrize(
+        ("relogio_brancas", "relogio_pretas"),
+        [
+            ("60", 60),
+            (60, "60"),
+            (10.5, 60),
+            (60, 10.5),
+        ],
+    )
+    def test_rejeita_relogios_com_tipo_float_ou_string(
+        self,
+        relogio_brancas: object,
+        relogio_pretas: object,
+    ) -> None:
+        """R-G01, R-G04, R-P07: string ou float nos relógios levanta ValueError."""
+        torneio, j1, j2 = _criar_cenario_com_dois_inscritos()
+        with pytest.raises(ValueError):
+            Partida(
+                id="P1",
+                torneio=torneio,
+                brancas=j1,
+                pretas=j2,
+                resultado=ResultadoPartida.EMPATE,
+                relogio_brancas_segundos=relogio_brancas,  # type: ignore[arg-type]
+                relogio_pretas_segundos=relogio_pretas,  # type: ignore[arg-type]
+            )
+
+    def test_mutacao_da_lista_original_de_movimentos_nao_afeta_partida(self) -> None:
+        """Invariantes de Partida, R-P06: alterar a lista externa após criação não altera partida.movimentos."""
+        torneio, j1, j2 = _criar_cenario_com_dois_inscritos()
+        lista_movimentos = ["e4", "e5"]
+        partida = Partida(
+            id="P1",
+            torneio=torneio,
+            brancas=j1,
+            pretas=j2,
+            resultado=ResultadoPartida.EMPATE,
+            movimentos=lista_movimentos,
+        )
+        lista_movimentos.append("Cf3")
+        assert partida.movimentos == ("e4", "e5")
+
+    def test_partidas_com_ids_diferentes_nao_sao_iguais(self) -> None:
+        """R-P08: partidas com ids distintos não são iguais."""
+        torneio, j1, j2 = _criar_cenario_com_dois_inscritos()
+        p1 = Partida(id="P1", torneio=torneio, brancas=j1, pretas=j2, resultado=ResultadoPartida.EMPATE)
+        p2 = Partida(id="P2", torneio=torneio, brancas=j1, pretas=j2, resultado=ResultadoPartida.EMPATE)
+        assert p1 != p2
+
+    def test_partida_nao_e_igual_a_outro_tipo(self) -> None:
+        """R-P08: comparação de Partida com objeto de outro tipo retorna False."""
+        torneio, j1, j2 = _criar_cenario_com_dois_inscritos()
+        partida = Partida(id="P1", torneio=torneio, brancas=j1, pretas=j2, resultado=ResultadoPartida.EMPATE)
+        assert (partida == "P1") is False

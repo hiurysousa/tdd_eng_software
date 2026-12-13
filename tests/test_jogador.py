@@ -202,3 +202,49 @@ class TestJogadorIgualdade:
         """R-J07: comparação de Jogador com objeto de outro tipo retorna False."""
         jogador = Jogador(id="J1", nome="Ana Silva", data_nascimento=date(2000, 5, 15))
         assert (jogador == "J1") is False
+
+
+class TestJogadorCoberturaAdicional:
+    """Testes adicionais levantados na revisão de cobertura de Jogador."""
+
+    @pytest.mark.parametrize("rating_tipo_invalido", ["2000", 2000.5])
+    def test_rejeita_rating_fide_com_tipo_nao_inteiro(self, rating_tipo_invalido: object) -> None:
+        """R-G01, R-G04, R-J04: string ou float em rating_fide levanta ValueError."""
+        with pytest.raises(ValueError):
+            Jogador(
+                id="J1",
+                nome="Ana Silva",
+                data_nascimento=date(2000, 5, 15),
+                rating_fide=rating_tipo_invalido,  # type: ignore[arg-type]
+            )
+
+    def test_rejeita_id_nao_string(self) -> None:
+        """R-G01, R-G02, R-J01: id de tipo não-str levanta ValueError."""
+        with pytest.raises(ValueError):
+            Jogador(
+                id=123,  # type: ignore[arg-type]
+                nome="Ana Silva",
+                data_nascimento=date(2000, 5, 15),
+            )
+
+    def test_rejeita_nome_nao_string(self) -> None:
+        """R-G01, R-G02, R-J02: nome de tipo não-str levanta ValueError."""
+        with pytest.raises(ValueError):
+            Jogador(
+                id="J1",
+                nome=None,  # type: ignore[arg-type]
+                data_nascimento=date(2000, 5, 15),
+            )
+
+    def test_atributos_de_jogador_sao_somente_leitura(self) -> None:
+        """Invariantes de Jogador: atributos expostos por @property bloqueiam mutação externa."""
+        jogador = Jogador(
+            id="J1",
+            nome="Ana Silva",
+            data_nascimento=date(2000, 5, 15),
+            rating_fide=2000,
+        )
+        with pytest.raises(AttributeError):
+            jogador.nome = ""  # type: ignore[misc]
+        with pytest.raises(AttributeError):
+            jogador.rating_fide = -10  # type: ignore[misc]

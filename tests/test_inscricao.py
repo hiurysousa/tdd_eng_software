@@ -262,3 +262,49 @@ class TestRegistroInscricaoNoTorneio:
         assert i1 is not i2
         assert i1 == i2
         assert hash(i1) == hash(i2)
+
+
+class TestInscricaoCoberturaAdicional:
+    """Testes adicionais levantados na revisão de cobertura de Inscricao."""
+
+    def test_remove_espacos_nas_extremidades_do_id(self) -> None:
+        """R-G02, R-I01: id da inscrição tem espaços externos removidos."""
+        jogador = Jogador(id="J1", nome="Ana Silva", data_nascimento=date(2000, 5, 15))
+        torneio = Torneio(
+            id="T1",
+            nome="Aberto 2026",
+            data_inicio=date(2026, 6, 10),
+            data_fim=date(2026, 6, 12),
+        )
+        inscricao = Inscricao(
+            id="  I1  ",
+            jogador=jogador,
+            torneio=torneio,
+            data_inscricao=date(2026, 6, 1),
+        )
+        assert inscricao.id == "I1"
+
+    def test_inscricoes_com_ids_diferentes_nao_sao_iguais(self) -> None:
+        """R-I07: inscrições com ids distintos não são iguais."""
+        jogador = Jogador(id="J1", nome="Ana Silva", data_nascimento=date(2000, 5, 15))
+        torneio = Torneio(
+            id="T1",
+            nome="Aberto 2026",
+            data_inicio=date(2026, 6, 10),
+            data_fim=date(2026, 6, 12),
+        )
+        i1 = Inscricao(id="I1", jogador=jogador, torneio=torneio, data_inscricao=date(2026, 6, 1))
+        i2 = Inscricao(id="I2", jogador=jogador, torneio=torneio, data_inscricao=date(2026, 6, 1))
+        assert i1 != i2
+
+    def test_inscricao_nao_e_igual_a_outro_tipo(self) -> None:
+        """R-I07: comparação de Inscricao com objeto de outro tipo retorna False."""
+        jogador = Jogador(id="J1", nome="Ana Silva", data_nascimento=date(2000, 5, 15))
+        torneio = Torneio(
+            id="T1",
+            nome="Aberto 2026",
+            data_inicio=date(2026, 6, 10),
+            data_fim=date(2026, 6, 12),
+        )
+        inscricao = Inscricao(id="I1", jogador=jogador, torneio=torneio, data_inscricao=date(2026, 6, 1))
+        assert (inscricao == "I1") is False
