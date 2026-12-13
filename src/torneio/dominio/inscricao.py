@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from torneio.dominio.jogador import Jogador
-    from torneio.dominio.torneio import Torneio
+from torneio.dominio._validacoes import validar_data, validar_texto_obrigatorio
+from torneio.dominio.jogador import Jogador
+from torneio.dominio.torneio import Torneio
 
 
 class Inscricao:
@@ -20,26 +19,42 @@ class Inscricao:
         torneio: Torneio,
         data_inscricao: date,
     ) -> None:
-        raise NotImplementedError
+        self._id = validar_texto_obrigatorio(id, "id")
+        if not isinstance(jogador, Jogador):
+            raise ValueError("jogador deve ser uma instância de Jogador.")
+        if not isinstance(torneio, Torneio):
+            raise ValueError("torneio deve ser uma instância de Torneio.")
+
+        data_validada = validar_data(data_inscricao, "data_inscricao")
+        if data_validada > torneio.data_inicio:
+            raise ValueError(
+                "data_inscricao não pode ser posterior à data_inicio do torneio."
+            )
+
+        self._jogador = jogador
+        self._torneio = torneio
+        self._data_inscricao = data_validada
 
     @property
     def id(self) -> str:
-        raise NotImplementedError
+        return self._id
 
     @property
     def jogador(self) -> Jogador:
-        raise NotImplementedError
+        return self._jogador
 
     @property
     def torneio(self) -> Torneio:
-        raise NotImplementedError
+        return self._torneio
 
     @property
     def data_inscricao(self) -> date:
-        raise NotImplementedError
+        return self._data_inscricao
 
     def __eq__(self, other: object) -> bool:
-        raise NotImplementedError
+        if not isinstance(other, Inscricao):
+            return NotImplemented
+        return self._id == other._id
 
     def __hash__(self) -> int:
-        raise NotImplementedError
+        return hash(self._id)

@@ -4,11 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from enum import Enum
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from torneio.dominio.jogador import Jogador
-    from torneio.dominio.torneio import Torneio
+from torneio.dominio._validacoes import validar_inteiro, validar_texto_obrigatorio
+from torneio.dominio.jogador import Jogador
+from torneio.dominio.torneio import Torneio
 
 
 class ResultadoPartida(Enum):
@@ -33,42 +32,87 @@ class Partida:
         relogio_brancas_segundos: int | None = None,
         relogio_pretas_segundos: int | None = None,
     ) -> None:
-        raise NotImplementedError
+        self._id = validar_texto_obrigatorio(id, "id")
+
+        if not isinstance(torneio, Torneio):
+            raise ValueError("torneio deve ser uma instância de Torneio.")
+        if not isinstance(brancas, Jogador):
+            raise ValueError("brancas deve ser uma instância de Jogador.")
+        if not isinstance(pretas, Jogador):
+            raise ValueError("pretas deve ser uma instância de Jogador.")
+        if brancas == pretas:
+            raise ValueError("brancas e pretas devem ser jogadores distintos.")
+        if not torneio.esta_inscrito(brancas) or not torneio.esta_inscrito(pretas):
+            raise ValueError("Ambos os participantes devem estar inscritos no torneio.")
+
+        if not isinstance(resultado, ResultadoPartida):
+            raise ValueError("resultado deve ser uma instância de ResultadoPartida.")
+
+        if isinstance(movimentos, (str, bytes)) or not isinstance(movimentos, Sequence):
+            raise ValueError("movimentos deve ser uma sequência de strings.")
+        movimentos_validados = tuple(
+            validar_texto_obrigatorio(movimento, "movimento")
+            for movimento in movimentos
+        )
+
+        if (relogio_brancas_segundos is None) != (relogio_pretas_segundos is None):
+            raise ValueError(
+                "Ambos os relógios devem ser informados ou ambos devem ser None."
+            )
+
+        if relogio_brancas_segundos is not None and relogio_pretas_segundos is not None:
+            rb = validar_inteiro(relogio_brancas_segundos, "relogio_brancas_segundos")
+            rp = validar_inteiro(relogio_pretas_segundos, "relogio_pretas_segundos")
+            if rb < 0 or rp < 0:
+                raise ValueError("O tempo restante nos relógios não pode ser negativo.")
+            self._relogio_brancas_segundos: int | None = rb
+            self._relogio_pretas_segundos: int | None = rp
+        else:
+            self._relogio_brancas_segundos = None
+            self._relogio_pretas_segundos = None
+
+        self._torneio = torneio
+        self._brancas = brancas
+        self._pretas = pretas
+        self._resultado = resultado
+        self._movimentos = movimentos_validados
 
     @property
     def id(self) -> str:
-        raise NotImplementedError
+        return self._id
 
     @property
     def torneio(self) -> Torneio:
-        raise NotImplementedError
+        return self._torneio
 
     @property
     def brancas(self) -> Jogador:
-        raise NotImplementedError
+        return self._brancas
 
     @property
     def pretas(self) -> Jogador:
-        raise NotImplementedError
+        return self._pretas
 
     @property
     def resultado(self) -> ResultadoPartida:
-        raise NotImplementedError
+        return self._resultado
 
     @property
     def movimentos(self) -> tuple[str, ...]:
-        raise NotImplementedError
+        return self._movimentos
 
     @property
     def relogio_brancas_segundos(self) -> int | None:
-        raise NotImplementedError
+        return self._relogio_brancas_segundos
 
     @property
     def relogio_pretas_segundos(self) -> int | None:
-        raise NotImplementedError
+        return self._relogio_pretas_segundos
 
     def __eq__(self, other: object) -> bool:
-        raise NotImplementedError
+        if not isinstance(other, Partida):
+            return NotImplemented
+        return self._id == other._id
 
     def __hash__(self) -> int:
-        raise NotImplementedError
+        return hash(self._id)
